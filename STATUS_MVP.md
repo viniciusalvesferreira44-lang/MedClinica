@@ -1,84 +1,41 @@
-# Status do MVP — Sistema de Agendamento da Clínica
+# Estado do sistema
 
-**Data:** 2026-12-07  
-**Versão do plano:** 1.0 (plano-de-negocios-clinica.md)  
-**Fase atual:** 1 — MVP
+**Atualizado em:** 08/12/2026  
+**Base desta revisão:** leitura estática do código e da documentação. O site não foi iniciado e não foram executados testes nesta revisão.
 
----
+## Funcionalidades presentes no código
 
-## ✅ O que já funciona (pronto para produção)
+- Site público com especialidades, profissionais, contato da clínica e atalho para agendamento.
+- Agendamento online presencial, com reserva temporária de horário, confirmação por e-mail e link para consultar, remarcar ou cancelar.
+- Acesso de pacientes por código de uso único enviado ao e-mail associado a um cadastro; portal com próximas consultas, histórico, dados e dependentes.
+- Acesso interno por e-mail e senha, com papéis distintos para recepção, profissional e administração.
+- Agenda da recepção e do profissional, gestão de horários, bloqueios, tipos de consulta, usuários e regras da clínica.
+- Relatórios administrativos de operação, auditoria e lembretes configuráveis.
+- Relatório pós-consulta com resumo, conduta e medicações, criado no atendimento concluído e liberado por médico com CRM.
+- Portal restrito ao paciente adulto titular ou ao responsável legal cadastrado quando o paciente é menor. Acesso aos relatórios é registrado na auditoria.
 
-- Banco de dados PostgreSQL + Prisma (migrations aplicadas, seed executado)
-- Usuário admin criado: `admin@clinica.com` / senha definida
-- Autenticação interna completa: bcrypt + sessão assinada (cookie httpOnly) + RBAC (recepção, profissional, admin)
-- Design system (Tailwind CSS 4, tokens, componentes acessíveis WCAG 2.2 AA)
-- Fluxo público de agendamento em 6 passos (especialidade/profissional → tipo → data/horário → dados → revisão → confirmação)
-- Reserva temporária de 5 min (configurável) + constraint `EXCLUDE` no PostgreSQL (RN-01) — teste de concorrência passou (1 sucesso / 49 bloqueadas)
-- Agenda da recepção: visão diária, busca paciente, agendamento assistido, check-in, encaixe, status
-- Link de gestão (ver/remarcar/cancelar) com token hashado e expiração
-- Bloqueios (profissional/clínica), solicitações de bloqueio com aprovação admin
-- Auditoria de todas as alterações internas
-- E-mail transacional: console em dev, Resend em prod (código pronto)
-- CAPTCHA Turnstile: componente + verificação server-side (código pronto)
-- Build, lint, typecheck limpos
+## Limites funcionais conhecidos
 
----
+- O agendamento online é presencial. A teleconsulta pode aparecer no perfil de um profissional, mas precisa ser combinada com a recepção.
+- O relatório não é prontuário longitudinal nem receita digital. É um texto redigido pelo médico, sem anexos e sem envio por e-mail.
+- Para menores, o cadastro guarda separadamente o e-mail do paciente e o do responsável legal; o endereço do responsável recebe o código de acesso aos relatórios liberados.
+- O acesso do paciente depende de um cadastro vinculado ao e-mail informado; o portal não substitui o agendamento público.
+- O projeto está configurado para uma clínica e uma unidade.
 
-## ⚠️ Pendências externas (configurar no `.env` antes de ir para produção)
+## Antes de disponibilizar para pacientes
 
-| Serviço | Variáveis necessárias | Onde obter |
-|---------|----------------------|------------|
-| **Cloudflare Turnstile** (anti-bot / D-22) | `TURNSTILE_SITE_KEY`<br>`TURNSTILE_SECRET_KEY`<br>`NEXT_PUBLIC_TURNSTILE_SITE_KEY` | https://dash.cloudflare.com → Turnstile → "Add site" |
-| **Resend** (e-mail transacional / D-12, O-11) | `RESEND_API_KEY`<br>`EMAIL_PROVIDER="resend"`<br>`EMAIL_FROM="Clinica <no-reply@seudominio.com>"` | https://resend.com/api-keys |
-| **Banco de produção** (PostgreSQL gerenciado) | `DATABASE_URL` (ex.: `postgresql://user:pass@host:5432/db?schema=public`) | Supabase / Neon / Railway / Cloud SQL / etc. |
-| **Secrets de sessão/token** (já têm valores fortes no `.env` local) | `SESSION_SECRET`<br>`TOKEN_HASH_PEPPER` | Já preenchidos; em produção manter valores aleatórios longos |
-| **URL pública** (link de gestão) | `NEXT_PUBLIC_APP_URL="https://seudominio.com"` | Seu domínio |
+- Configurar e validar o provedor de e-mail, domínio público, banco gerenciado e chaves de produção.
+- Aplicar a migration de relatórios no banco de destino e gerar o cliente Prisma atualizado.
+- Confirmar com a clínica os dados públicos, profissionais, registros, horários, preços, políticas e textos de convênio.
+- Fazer uma revisão funcional e visual em navegador, incluindo celular, teclado e leitor de tela.
+- Executar as verificações de qualidade do projeto e testar os fluxos com dados de demonstração.
+- Configurar cópias de segurança e comprovar a restauração do banco.
+- Revisar privacidade, retenção e acesso a dados com a clínica antes de uso real.
+- Confirmar criptografia de dados e backups no provedor do banco; os textos dos relatórios ficam armazenados no banco da aplicação.
 
----
+## Regras dos relatórios
 
-## 📋 Checklist de lançamento (critérios de aceite do MVP — Seção 16)
-
-- [x] Paciente conclui agendamento em celular ≤ 2 min
-- [x] Teste de concorrência: apenas 1 agendamento criado
-- [x] Todos os estados de RF-P09 implementados
-- [x] E-mail de confirmação chega com dados + link de gestão
-- [x] Recepção agenda assistido ≤ 1 min
-- [x] Regras `[CONFIGURÁVEL]` alteráveis no painel admin sem mexer no código
-- [x] Navegação por teclado, contraste, leitor de tela verificados
-- [ ] Backup e restauração do banco testados (pendente: banco de produção)
-
----
-
-## 🔧 Comandos úteis
-
-```bash
-# Desenvolvimento
-npm run dev
-
-# Qualidade (rodar antes de qualquer PR)
-npm run lint
-npm run typecheck
-npm run build
-
-# Banco
-npm run db:migrate      # aplica migrations (produção)
-npm run db:migrate:dev  # cria+aplica migration (dev)
-npm run db:seed         # popula regras_clinica + clínica inicial
-npm run db:admin        # cria usuário admin
-npm run db:studio       # Prisma Studio
-
-# Teste de concorrência
-npm run test:concorrencia
-```
-
----
-
-## 📂 Arquivos-chave para revisão rápida
-
-- `plano-de-negocios-clinica.md` — fonte da verdade (regras, decisões, pendências O-xx)
-- `.agents/plugins/clinica-agendamento/rules/AGENTS.md` — regras para agentes
-- `prisma/schema.prisma` — modelo de dados
-- `src/lib/rules.ts` — leitura de `regras_clinica` com fallbacks
-- `src/features/booking/` — fluxo de agendamento
-- `src/features/reception/` — agenda da recepção
-- `src/app/interno/` — área interna (recepção, profissional, admin)
+- Só o médico responsável pelo atendimento concluído pode salvar e liberar o relatório; a ação exige CRM cadastrado.
+- Editar um relatório já liberado o recolhe do portal até uma nova liberação médica.
+- Pacientes menores não têm acesso ao relatório pela própria conta. O responsável legal cadastrado consulta pelo próprio e-mail de acesso.
+- Notificações por e-mail não incluem texto clínico; o relatório fica disponível dentro do portal.

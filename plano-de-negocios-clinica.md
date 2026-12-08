@@ -1,7 +1,7 @@
 ---
 documento: Plano de Negócios e Especificação do Produto — Sistema de Agendamento da Clínica
-versao: 1.0
-data: 2026-12-06
+versao: 1.1
+data: 2026-12-08
 status: rascunho para validação com a clínica
 idioma: pt-BR
 fonte_da_verdade: este arquivo
@@ -37,7 +37,7 @@ local_de_armazenamento: 'C:\Users\adela\OneDrive\Documentos\MEDICO'
 
 **Prioridade do MVP (`D-02`).** Fluxo de agendamento do paciente + agenda e operação da recepção. Todo o resto é secundário.
 
-**Fora do escopo deste plano (`D-10`).** Prontuário e registros clínicos (projeto separado), marketplace de várias clínicas, busca por localização, avaliações públicas.
+**Fora do escopo deste plano (`D-10`).** Prontuário longitudinal completo e receita digital, marketplace de várias clínicas, busca por localização e avaliações públicas. O escopo inclui apenas relatório pós-consulta redigido e liberado por médico com CRM.
 
 ---
 
@@ -64,7 +64,7 @@ Os números abaixo vêm de estudos diferentes e **não são previsão para esta 
 
 ## 3. Registro de decisões
 
-Estas decisões estão **fechadas** para a versão 1.0. Para mudar uma, registrar na Seção 20.
+Estas decisões estão **fechadas** para a versão 1.1. Para mudar uma, registrar na Seção 20.
 
 | ID | Decisão |
 |---|---|
@@ -77,7 +77,7 @@ Estas decisões estão **fechadas** para a versão 1.0. Para mudar uma, registra
 | D-07 | **Pagamento online fora do MVP** (Fase 4, condicionado à validação). No agendamento exibe-se valor ou orientação de convênio apenas como informação. |
 | D-08 | **Convênios** completos (seleção, carteirinha, regras de cobertura) são Fase 3. No MVP exibe-se apenas um texto configurável de orientação ("Atendimento por convênio: consulte a recepção"). Se a maioria dos atendimentos for por convênio, revisar (ver `O-04`). |
 | D-09 | Banco de dados: **PostgreSQL** (dados fortemente relacionais e consistência crítica de horários). |
-| D-10 | **Prontuário e registros clínicos estão fora do escopo** deste plano. O profissional vê apenas dados do agendamento. |
+| D-10 | Prontuário longitudinal completo e receita digital permanecem fora do escopo. O sistema permite relatório pós-consulta em texto (resumo, conduta e medicações), escrito pelo médico vinculado ao atendimento concluído e liberado por ele. Paciente adulto vê o próprio relatório; para menor, só a conta do responsável legal cadastrado. O e-mail do paciente e do responsável ficam em campos separados. A liberação exige CRM cadastrado, edição recolhe o relatório até nova liberação e conteúdo clínico nunca é enviado em e-mail. |
 | D-11 | **Confirmação imediata** (tela + e-mail) no MVP. **Lembretes** programados são Fase 2. |
 | D-12 | Canal de notificação no MVP: **e-mail transacional**. WhatsApp/SMS: avaliar na Fase 2. |
 | D-13 | Datas armazenadas em UTC (`timestamptz`) e exibidas no fuso da clínica `[CONFIGURÁVEL]`, padrão `America/Sao_Paulo`. |
@@ -150,10 +150,10 @@ Estas decisões estão **fechadas** para a versão 1.0. Para mudar uma, registra
 |---|---|---|---|
 | 0 | Fundamentos | Identidade visual, design system (botões, campos, tipografia, cores, estados), modelagem do banco | — |
 | 1 | **MVP** | Site público, fluxo de agendamento mobile, confirmação por tela e e-mail, link de gestão (ver/remarcar/cancelar), agenda da recepção, agendamento assistido, check-in, encaixe, painel administrativo básico, log de auditoria | — |
-| 2 | Relacionamento | Conta do paciente (acesso por código), histórico, dependentes, lembretes por e-mail (WhatsApp/SMS a avaliar), agenda do profissional, arquivo de calendário (.ics), relatórios básicos | Após validar a Fase 1 |
+| 2 | Relacionamento | Conta do paciente (acesso por código), histórico, dependentes, lembretes por e-mail (WhatsApp/SMS a avaliar), agenda do profissional, arquivo de calendário (.ics), relatórios operacionais e relatório pós-consulta com liberação médica | Após validar a Fase 1 |
 | 3 | Operação ampliada | Convênios, lista de espera, check-in online | Conforme necessidade validada |
 | 4 | Recursos avançados | Pagamento online, teleconsulta | Conforme necessidade validada |
-| — | Fora do escopo | Prontuário, multi-clínica, multi-unidade, busca por localização, avaliações públicas | — |
+| — | Fora do escopo | Prontuário longitudinal, receita digital, multi-clínica, multi-unidade, busca por localização, avaliações públicas | — |
 
 ---
 
@@ -178,6 +178,7 @@ Estas decisões estão **fechadas** para a versão 1.0. Para mudar uma, registra
 | RF-P22 | Dados pessoais e **dependentes**. | 2 |
 | RF-P23 | Lembretes (padrão 24 h antes `[CONFIGURÁVEL]`) com ações de confirmar, remarcar ou cancelar. | 2 |
 | RF-P24 | Adicionar ao calendário (.ics). | 2 |
+| RF-P25 | Ver relatórios pós-consulta liberados: paciente adulto consulta os próprios; paciente menor só é visível à conta vinculada ao responsável legal cadastrado. Rascunhos nunca são exibidos. | 2 |
 | RF-P30 | Convênios: seleção, carteirinha e regras de cobertura. | 3 |
 | RF-P31 | Lista de espera: aviso quando um horário desejado vagar. | 3 |
 | RF-P32 | Check-in online. | 3 |
@@ -206,6 +207,7 @@ Estas decisões estão **fechadas** para a versão 1.0. Para mudar uma, registra
 | RF-S02 | Ver dados do agendamento e do paciente necessários ao atendimento (sem prontuário, `D-10`). | 2 |
 | RF-S03 | Marcar os próprios atendimentos como em atendimento, concluída ou faltou. | 2 |
 | RF-S04 | Solicitar bloqueio de horários (aprovado pela administração). | 2 |
+| RF-S05 | Médico com CRM cadastrado pode salvar relatório do próprio atendimento concluído e liberá-lo ao paciente ou responsável legal. Editar um relatório liberado o recolhe até nova liberação. | 2 |
 
 ### 7.4 Administração
 
@@ -466,7 +468,8 @@ ALTER TABLE agendamentos
 | RNF-07 | Proteção contra abuso: CAPTCHA, limite de requisições por IP e por contato (`D-22`). |
 | RNF-08 | Acessibilidade WCAG 2.2 AA (`D-20`): contraste, foco visível, semântica, leitor de tela, sem depender só de cor. |
 | RNF-09 | Retenção de dados: prazos `[A DEFINIR]` com a clínica e o jurídico (`O-09`). |
-| RNF-10 | Prontuário e registros clínicos seguem normas profissionais específicas e estão fora deste escopo (`D-10`). |
+| RNF-10 | Prontuário longitudinal e receita digital seguem requisitos profissionais específicos e estão fora deste escopo (`D-10`). |
+| RNF-11 | Relatórios pós-consulta são dados de saúde sensíveis: autorização por paciente/representante no servidor, rascunhos privados, trilha de auditoria de liberação e leitura, sem conteúdo em e-mails ou logs, e revisão de retenção, criptografia, backups e acesso antes da produção (`D-10`, `RNF-01`, `RNF-04`, `RNF-06`, `O-09`). |
 
 ---
 
@@ -617,6 +620,7 @@ O guia visual (`Guia_visual_e_front_end_clinica.docx`) foi analisado integralmen
 | Versão | Data | Alteração |
 |---|---|---|
 | 1.0 | 2026-12-06 | Criação do documento a partir do guia visual e do planejamento da conversa. |
+| 1.1 | 2026-12-08 | D-10 atualizado por solicitação da responsável pelo produto: relatório pós-consulta com liberação exclusiva de médico, acesso do responsável legal para menores, auditoria, rascunho privado e exclusão de receita digital/prontuário completo. |
 
 ---
 

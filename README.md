@@ -1,10 +1,10 @@
 # Agendamento da Clínica
 
-Sistema de agendamento de consultas para **uma única clínica privada**, com site público mobile-first e, na Fase 1, área interna para recepção e administração.
+Sistema de agendamento de consultas para **uma única clínica privada**, com site público mobile-first, portal do paciente e áreas internas para recepção, profissionais e administração.
 
-- **Status atual:** Fase 0 (Fundamentos) concluída — design system, página pública inicial, modelagem do banco e regras base.
-- **Próxima etapa:** Fase 1 (MVP) — fluxo de agendamento em 6 passos, agenda da recepção, confirmação por e-mail e link de gestão.
-- **Fora do escopo:** prontuário e registros clínicos, multi-clínica e multi-unidade (`D-10`).
+- **Status atual:** agendamento, gestão interna e funcionalidades de relacionamento com paciente estão implementados em código. Consulte [`STATUS_MVP.md`](./STATUS_MVP.md) para os limites e pendências de lançamento.
+- **Acesso:** pacientes usam código enviado ao e-mail associado ao cadastro; equipe usa e-mail e senha com permissões por função. O agendamento público não exige conta.
+- **Escopo clínico:** relatório pós-consulta escrito e liberado por médico com CRM. Prontuário longitudinal, receita digital, multi-clínica e multi-unidade continuam fora do escopo.
 
 ## Fonte da verdade
 
@@ -90,7 +90,7 @@ src/
   app/                    rotas públicas, /agendar e /design-system
   components/             navegação, agendamento e feedback
   design-system/          tokens e componentes reutilizáveis
-  features/               booking, schedule, patient, reception, admin (Fase 1)
+  features/               booking, schedule, portal, reception, professional, admin
   lib/                    Prisma singleton e regras de negócio
 ```
 
@@ -100,7 +100,9 @@ src/
 - **Sobreposição de horários** é garantida no PostgreSQL pela constraint `EXCLUDE` com `btree_gist` (`RN-01`), não apenas na interface.
 - **Migrations com SQL bruto:** a constraint `EXCLUDE` e os `CHECK` não são representáveis no schema do Prisma. Ao criar novas migrations, revise o SQL para não removê-las; use `npm run db:migrate:dev -- --create-only` quando precisar ajustar manualmente.
 - **Datas** são armazenadas em `timestamptz` (UTC) e exibidas no fuso `America/Sao_Paulo` (`D-13`).
-- **Paciente no MVP** agenda sem conta e sem senha; o acesso posterior é pelo link de gestão (`D-04`).
+- **Agendamento público** não exige conta; depois de existir cadastro, o paciente pode entrar com código de uso único e consultar agenda, histórico e dependentes. O link de gestão continua disponível para remarcar ou cancelar (`D-04`, RF-P20..P23).
+- **Relatórios pós-consulta** só aparecem no portal depois da liberação do médico responsável. Pacientes adultos veem os próprios relatórios; para menores, o acesso é pela conta do responsável legal.
+- **Prontuário completo e receita digital** não são oferecidos neste sistema (`D-10`).
 - **CPF** não é exigido no agendamento online; é coletado no check-in presencial (`D-15`).
 - **Notificações** nunca contêm dados clínicos nem o motivo da consulta (`D-16`, `RN-13`).
 - **Acessibilidade-alvo:** WCAG 2.2 AA, alvos de toque ≥ 44 × 44 px e estados nunca dependentes apenas de cor (`D-20`).
